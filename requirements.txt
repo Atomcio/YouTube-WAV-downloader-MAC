@@ -4,5 +4,8 @@
 # Główna biblioteka do pobierania z YouTube
 yt-dlp>=2023.12.30
 
+# Used by maintenance.py for checking latest yt-dlp version on PyPI
+requests>=2.28.0
+
 # Uwaga: ffmpeg musi być zainstalowany systemowo
 # macOS: brew install ffmpeg
