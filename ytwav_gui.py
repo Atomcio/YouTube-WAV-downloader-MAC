@@ -16,6 +16,7 @@ from tkinter import messagebox
 import shutil
 import sys
 import os
+from urllib.parse import urlparse
 
 # Import funkcji pobierania z głównego modułu
 try:
@@ -105,9 +106,14 @@ class YTWavGUI:
             )
             return
             
-        # Sprawdzenie czy to prawidłowy URL YouTube
-        youtube_domains = ['youtube.com', 'youtu.be', 'm.youtube.com', 'www.youtube.com']
-        if not any(domain in url for domain in youtube_domains):
+        # Sprawdzenie czy to prawidłowy URL YouTube (proper hostname check)
+        allowed_hosts = {'youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be', 'music.youtube.com'}
+        try:
+            parsed = urlparse(url)
+            hostname = parsed.hostname
+        except Exception:
+            hostname = None
+        if not hostname or hostname not in allowed_hosts:
             messagebox.showwarning(
                 "Nieprawidłowy link",
                 "To nie wygląda na prawidłowy link YouTube."
@@ -146,9 +152,13 @@ class YTWavGUI:
                 )
                 
         except Exception as e:
+            # Log the full error for debugging, but show a safe message to the user
+            import logging
+            logging.getLogger(__name__).error(f"Download error: {e}", exc_info=True)
             messagebox.showerror(
                 "Nieoczekiwany błąd",
-                f"Wystąpił błąd podczas pobierania:\n\n{str(e)}"
+                "Wystąpił nieoczekiwany błąd podczas pobierania.\n\n"
+                "Sprawdź połączenie internetowe i spróbuj ponownie."
             )
             
         finally:

@@ -20,6 +20,7 @@ import logging
 from pathlib import Path
 from typing import Optional, List
 from datetime import datetime
+from urllib.parse import urlparse
 
 try:
     import yt_dlp
@@ -33,13 +34,14 @@ class YTWavDownloader:
     
     def __init__(self, output_dir: str = "wav_out", sample_rate: int = 48000, 
                  channels: int = 2, bit_depth: int = 16, keep_source: bool = False,
-                 retries: int = 5):
-        self.output_dir = Path(output_dir)
+                 retries: int = 5, allow_auto_update: bool = False):
+        self.output_dir = self._validate_output_dir(output_dir)
         self.sample_rate = sample_rate
         self.channels = channels
         self.bit_depth = bit_depth
         self.keep_source = keep_source
         self.retries = retries
+        self.allow_auto_update = allow_auto_update
         self.output_dir.mkdir(exist_ok=True)
         
         # Konfiguracja loggingu
@@ -48,6 +50,25 @@ class YTWavDownloader:
         # Hints engine
         self.show_hints()
         
+    @staticmethod
+    def _validate_output_dir(output_dir: str) -> Path:
+        """Validates and resolves the output directory path.
+        
+        Prevents path traversal by ensuring the resolved path
+        stays within the current working directory.
+        """
+        resolved = Path(output_dir).resolve()
+        cwd = Path.cwd().resolve()
+        # Allow absolute paths that the user explicitly provided,
+        # but block relative traversal that escapes the CWD
+        if not output_dir.startswith('/'):
+            if not str(resolved).startswith(str(cwd)):
+                raise ValueError(
+                    f"Katalog wyjściowy '{output_dir}' próbuje wyjść poza bieżący katalog. "
+                    f"Użyj ścieżki bezwzględnej lub katalogu wewnątrz '{cwd}'."
+                )
+        return resolved
+
     def setup_logging(self):
         """Konfiguruje logowanie z timestampem."""
         logging.basicConfig(
@@ -77,10 +98,20 @@ class YTWavDownloader:
         return True
     
     def auto_update_ytdlp(self) -> bool:
-        """Automatycznie aktualizuje yt-dlp do najnowszej wersji."""
+        """Automatycznie aktualizuje yt-dlp do najnowszej wersji.
+        
+        Requires explicit opt-in via --allow-auto-update flag to prevent
+        silent package installation that could be exploited via MITM attacks.
+        """
+        if not self.allow_auto_update:
+            self.logger.info(
+                "Auto-update yt-dlp jest wyłączony. "
+                "Użyj flagi --allow-auto-update aby włączyć, "
+                "lub zaktualizuj ręcznie: pip install --upgrade yt-dlp"
+            )
+            return False
         try:
             self.logger.info("Próbuję zaktualizować yt-dlp do najnowszej wersji...")
-            import subprocess
             result = subprocess.run([
                 sys.executable, '-m', 'pip', 'install', '--upgrade', 'yt-dlp'
             ], capture_output=True, text=True, timeout=60)
@@ -134,9 +165,22 @@ class YTWavDownloader:
         return urls
     
     def is_valid_youtube_url(self, url: str) -> bool:
-        """Sprawdza czy URL jest prawidłowym linkiem YouTube."""
-        youtube_domains = ['youtube.com', 'youtu.be', 'm.youtube.com', 'www.youtube.com']
-        return any(domain in url for domain in youtube_domains)
+        """Sprawdza czy URL jest prawidłowym linkiem YouTube.
+        
+        Uses proper URL parsing to verify the hostname, preventing
+        bypass via query strings like 'https://evil.com/?ref=youtube.com'.
+        """
+        allowed_hosts = {'youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be', 'music.youtube.com'}
+        try:
+            parsed = urlparse(url)
+            if parsed.scheme not in ('http', 'https'):
+                return False
+            hostname = parsed.hostname
+            if hostname is None:
+                return False
+            return hostname in allowed_hosts
+        except Exception:
+            return False
     
     def build_opts(self, out_dir: Path, sr: int, ch: int, bit: int, 
                    keep_src: bool, retries: int) -> dict:
@@ -363,6 +407,12 @@ Przykłady użycia:
         help="Liczba ponowień przy błędach (domyślnie: 5)"
     )
     
+    parser.add_argument(
+        "--allow-auto-update",
+        action="store_true",
+        help="Zezwól na automatyczną aktualizację yt-dlp przy błędach (domyślnie: wyłączone ze względów bezpieczeństwa)"
+    )
+    
     args = parser.parse_args()
     
     # Tworzenie downloadera
@@ -372,7 +422,8 @@ Przykłady użycia:
         channels=args.ch,
         bit_depth=args.bit,
         keep_source=args.keep_src,
-        retries=args.retries
+        retries=args.retries,
+        allow_auto_update=args.allow_auto_update
     )
     
     # Wyświetl hinty
