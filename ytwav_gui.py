@@ -11,6 +11,7 @@ Autor: Senior Python Developer
 Licencja: MIT
 """
 
+import logging
 import tkinter as tk
 from tkinter import messagebox
 import shutil
@@ -153,7 +154,6 @@ class YTWavGUI:
                 
         except Exception as e:
             # Log the full error for debugging, but show a safe message to the user
-            import logging
             logging.getLogger(__name__).error(f"Download error: {e}", exc_info=True)
             messagebox.showerror(
                 "Nieoczekiwany błąd",
