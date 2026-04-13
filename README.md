@@ -29,6 +29,11 @@ Then verify `python3` and `pip3`. If they are missing or not working, install Py
 brew install python
 ```
 
+> **Apple Silicon note:** On M1/M2/M3 Macs, Homebrew installs to `/opt/homebrew`. If `brew` or `python3` is not found after installation, add this to your `~/.zshrc`:
+> ```bash
+> export PATH="/opt/homebrew/bin:$PATH"
+> ```
+
 ## Installation
 - Clone the repository:
   ```bash

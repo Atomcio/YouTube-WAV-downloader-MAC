@@ -12,10 +12,11 @@ YouTube regularnie wprowadza nowe zabezpieczenia i zmienia API, co może powodow
 ### 1. **Inteligentny system retry**
 ```python
 retry_strategies = [
-    {'sleep_interval': 1, 'user_agent_suffix': ''},
-    {'sleep_interval': 3, 'user_agent_suffix': ' Edg/120.0.0.0'},
-    {'sleep_interval': 5, 'user_agent_suffix': ' Firefox/120.0'},
-    {'sleep_interval': 8, 'user_agent_suffix': ' Safari/537.36'},
+    {'sleep_interval': 2, 'user_agent_suffix': ''},
+    {'sleep_interval': 5, 'user_agent_suffix': ' Edg/120.0.0.0'},
+    {'sleep_interval': 8, 'user_agent_suffix': ' Firefox/120.0'},
+    {'sleep_interval': 12, 'user_agent_suffix': ' Safari/537.36'},
+    {'sleep_interval': 15, 'user_agent_suffix': ' Chrome/120.0.0.0'},
 ]
 ```
 
@@ -36,8 +37,8 @@ retry_strategies = [
 ```
 
 ### 5. **Inteligentne opóźnienia**
-- `sleep_interval`: 1-8 sekund między żądaniami
-- `max_sleep_interval`: 60 sekund
+- `sleep_interval`: 2-15 sekund między żądaniami
+- `max_sleep_interval`: 5 sekund
 - Zwiększanie opóźnień przy błędach 403
 
 ## 🔧 Najlepsze praktyki

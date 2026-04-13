@@ -50,20 +50,20 @@ YTWAV is a lightweight YouTube audio downloader that converts streams to lossles
 Examples:
 - Single URL:
   ```bash
-  python3 ytdl_wav.py --url "https://youtu.be/…" --sr 48000 --bit_depth 16 --channels 2
+  python3 ytdl_wav.py "https://youtu.be/…" --sr 48000 --bit 16 --ch 2
   ```
 - Batch list:
   ```bash
   python3 ytdl_wav.py --list urls.txt --out wav_out
   ```
 - Common options:
-  - `--url` YouTube URL
+  - `url` (positional) YouTube URL
   - `--list` Path to text file with URLs (one per line, `#` as comment)
-  - `--out` Output directory (default: `wav_out`)
+  - `-o, --out` Output directory (default: `wav_out`)
   - `--sr` Sample rate (e.g., 48000)
-  - `--channels` 1=mono, 2=stereo (default: 2)
-  - `--bit_depth` 16 or 24 (default: 16)
-  - `--keep_src` Keep original downloaded source file
+  - `--ch` 1=mono, 2=stereo (default: 2)
+  - `--bit` 16 or 24 (default: 16)
+  - `--keep-src` Keep original downloaded source file
   - `--retries` Retry attempts on failure
 
 ## GUI Usage (macOS)
@@ -121,5 +121,5 @@ brew install ffmpeg
 python3 ytwav_gui.py
 
 # Run CLI (single URL)
-python3 ytdl_wav.py --url "https://youtu.be/…"
+python3 ytdl_wav.py "https://youtu.be/…"
 ```
