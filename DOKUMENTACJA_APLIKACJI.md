@@ -77,7 +77,7 @@
 ## 📁 STRUKTURA PLIKÓW
 
 ```
-p_YT_downloader/
+YouTube-WAV-downloader-MAC/
 ├── 🐍 GŁÓWNE PLIKI APLIKACJI
 │   ├── ytdl_wav.py              # Główny moduł CLI + core engine
 │   ├── ytwav_gui.py             # Interfejs graficzny (Tkinter)
@@ -87,7 +87,8 @@ p_YT_downloader/
 │   ├── requirements.txt         # Zależności Python (yt-dlp)
 │   ├── .gitignore               # Wzorce ignorowania Git
 │   ├── urls.txt                 # Przykładowe URL-e do testów
-│   └── macos/                   # Skrypty uruchomieniowe i pakowanie dla macOS
+│   ├── macos/                   # Skrypty uruchomieniowe i pakowanie dla macOS
+│   └── DOCUMENTATION_EN.md      # Dokumentacja angielska
 │
 ├── 📂 FOLDERY WYJŚCIOWE
 │   ├── wav_out/                # Nowo pobrane pliki WAV
@@ -100,6 +101,7 @@ p_YT_downloader/
 │   └── macos/
 │       ├── run_gui.command      # Launcher GUI dla macOS
 │       ├── run_cli.sh           # Przykłady CLI dla macOS
+│       ├── self_repair.sh       # Automatyczna naprawa środowiska
 │       ├── setup.py             # Konfiguracja py2app
 │       └── build_app.sh         # Budowanie .app
 │
@@ -202,9 +204,9 @@ retry_strategies = [
 ### 🎛️ **Konfiguracja Audio**
 ```bash
 # Przykłady konfiguracji
-python ytdl_wav.py URL --sr 44100 --ch 1 --bit 24    # 44.1kHz mono 24-bit
-python ytdl_wav.py URL --sr 48000 --ch 2 --bit 16    # 48kHz stereo 16-bit (domyślne)
-python ytdl_wav.py URL --keep-src                     # Zachowanie pliku źródłowego
+python3 ytdl_wav.py URL --sr 44100 --ch 1 --bit 24    # 44.1kHz mono 24-bit
+python3 ytdl_wav.py URL --sr 48000 --ch 2 --bit 16    # 48kHz stereo 16-bit (domyślne)
+python3 ytdl_wav.py URL --keep-src                     # Zachowanie pliku źródłowego
 ```
 
 ---
@@ -274,25 +276,18 @@ yt-dlp>=2023.12.30
 ### **Struktura konfiguracji yt-dlp**
 ```python
 ydl_opts = {
-    'format': 'bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio',
-    'outtmpl': str(out_dir / '%(title)s.%(ext)s'),
+    'format': 'bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio/best[height<=720]',
+    'outtmpl': str(out_dir / '%(title).200B.%(ext)s'),
     'postprocessors': [{
         'key': 'FFmpegExtractAudio',
         'preferredcodec': 'wav',
-        'preferredquality': None,
-    }, {
-        'key': 'FFmpegMetadata',
-        'add_metadata': True,
+        'preferredquality': '0',
     }],
-    'postprocessor_args': {
-        'ffmpeg_i': ['-hide_banner', '-loglevel', 'error'],
-        'ffmpeg_o': [
-            '-ar', str(sr),           # Sample rate
-            '-ac', str(ch),           # Channels
-            '-sample_fmt', f's{bit}', # Bit depth
-            '-f', 'wav'               # Format
-        ]
-    }
+    'postprocessor_args': [
+        '-ar', str(sr),              # Sample rate
+        '-ac', str(ch),              # Channels
+        '-sample_fmt', sample_fmt    # 's16' for 16-bit, 's32' for 24-bit
+    ]
 }
 ```
 
@@ -773,172 +768,17 @@ YTWAV is a macOS-only tool to download YouTube audio and convert it to lossless 
   python3 ytdl_wav.py "https://youtube.com/watch?v=VIDEO_ID"
   ```
 
-### CLI Options
-The CLI exposes control over output quality and behavior:
-- `--list <file>`: Path to a text file with one URL per line (lines starting with `#` are comments)
-- `-o, --out <dir>`: Output directory (default: `wav_out`)
-- `--sr <int>`: Sample rate (default: `48000`)
-- `--ch <1|2>`: Channels: `1` mono or `2` stereo (default: `2`)
-- `--bit <16|24>`: WAV bit depth (default: `16`)
-- `--keep-src`: Keep the original downloaded audio file (e.g., `.m4a`)
-- `--retries <int>`: Retry count for errors (default: `5`)
-
-Examples:
-- Single video to a custom directory, 44.1 kHz mono, 24-bit:
-  ```bash
-  python3 ytdl_wav.py "https://youtube.com/watch?v=VIDEO_ID" -o my_wavs --sr 44100 --ch 1 --bit 24
-  ```
-- Batch from file:
-  ```bash
-  python3 ytdl_wav.py --list urls.txt --out batch_wavs
-  ```
-- Keep source file:
-  ```bash
-  python3 ytdl_wav.py "https://youtube.com/watch?v=VIDEO_ID" --keep-src
-  ```
-
-### Self-Repair (macOS)
-To automatically fix common environment issues:
-```bash
-chmod +x macos/self_repair.sh
-./macos/self_repair.sh
-```
-What it does:
-- Upgrades `pip` and `yt-dlp`
-- Installs/upgrades `ffmpeg` via Homebrew
-- Clears `yt-dlp` cache
-- Suggests PATH fixes for Apple Silicon
-- Verifies environment and prints guidance
-
-If issues persist, run diagnostics:
-```bash
-python3 maintenance.py
-```
-
-### Troubleshooting
-- `ffmpeg: command not found`
-  - Install FFmpeg: `brew install ffmpeg`
-  - Verify PATH: `which ffmpeg`
-- Permission denied when running scripts
-  - Grant execute permission: `chmod +x macos/run_gui.command macos/run_cli.sh`
-- Update `yt-dlp` if you see HTTP or extraction issues:
-  ```bash
-  pip3 install --upgrade yt-dlp
-  ```
-
-### CLI Options
-The CLI exposes control over output quality and behavior:
-- `--list <file>`: Path to a text file with one URL per line (lines starting with `#` are comments)
-- `-o, --out <dir>`: Output directory (default: `wav_out`)
-- `--sr <int>`: Sample rate (default: `48000`)
-- `--ch <1|2>`: Channels: `1` mono or `2` stereo (default: `2`)
-- `--bit <16|24>`: WAV bit depth (default: `16`)
-- `--keep-src`: Keep the original downloaded audio file (e.g., `.m4a`)
-- `--retries <int>`: Retry count for errors (default: `5`)
-
-Examples:
-- Single video to a custom directory, 44.1 kHz mono, 24-bit:
-  ```bash
-  python3 ytdl_wav.py "https://youtube.com/watch?v=VIDEO_ID" -o my_wavs --sr 44100 --ch 1 --bit 24
-  ```
-- Batch from file:
-  ```bash
-  python3 ytdl_wav.py --list urls.txt --out batch_wavs
-  ```
-- Keep source file:
-  ```bash
-  python3 ytdl_wav.py "https://youtube.com/watch?v=VIDEO_ID" --keep-src
-  ```
-
-### Self-Repair (macOS)
-To automatically fix common environment issues:
-```bash
-chmod +x macos/self_repair.sh
-./macos/self_repair.sh
-```
-What it does:
-- Upgrades `pip` and `yt-dlp`
-- Installs/upgrades `ffmpeg` via Homebrew
-- Clears `yt-dlp` cache
-- Suggests PATH fixes for Apple Silicon
-- Verifies environment and prints guidance
-
-If issues persist, run diagnostics:
-```bash
-python3 maintenance.py
-```
-
-### Troubleshooting
-- `ffmpeg: command not found`
-  - Install FFmpeg: `brew install ffmpeg`
-  - Verify PATH: `which ffmpeg`
-- Permission denied when running scripts
-  - Grant execute permission: `chmod +x macos/run_gui.command macos/run_cli.sh`
-- Update `yt-dlp` if you see HTTP or extraction issues:
-  ```bash
-  pip3 install --upgrade yt-dlp
-  ```
-
-### CLI Options
-The CLI exposes control over output quality and behavior:
-- `--list <file>`: Path to a text file with one URL per line (lines starting with `#` are comments)
-- `-o, --out <dir>`: Output directory (default: `wav_out`)
-- `--sr <int>`: Sample rate (default: `48000`)
-- `--ch <1|2>`: Channels: `1` mono or `2` stereo (default: `2`)
-- `--bit <16|24>`: WAV bit depth (default: `16`)
-- `--keep-src`: Keep the original downloaded audio file (e.g., `.m4a`)
-- `--retries <int>`: Retry count for errors (default: `5`)
-
-Examples:
-- Single video to a custom directory, 44.1 kHz mono, 24-bit:
-  ```bash
-  python3 ytdl_wav.py "https://youtube.com/watch?v=VIDEO_ID" -o my_wavs --sr 44100 --ch 1 --bit 24
-  ```
-- Batch from file:
-  ```bash
-  python3 ytdl_wav.py --list urls.txt --out batch_wavs
-  ```
-- Keep source file:
-  ```bash
-  python3 ytdl_wav.py "https://youtube.com/watch?v=VIDEO_ID" --keep-src
-  ```
-
-### Self-Repair (macOS)
-To automatically fix common environment issues:
-```bash
-chmod +x macos/self_repair.sh
-./macos/self_repair.sh
-```
-What it does:
-- Upgrades `pip` and `yt-dlp`
-- Installs/upgrades `ffmpeg` via Homebrew
-- Clears `yt-dlp` cache
-- Suggests PATH fixes for Apple Silicon
-- Verifies environment and prints guidance
-
-If issues persist, run diagnostics:
-```bash
-python3 maintenance.py
-```
-
-### Troubleshooting
-- `ffmpeg: command not found`
-  - Install FFmpeg: `brew install ffmpeg`
-  - Verify PATH: `which ffmpeg`
-- Permission denied when running scripts
-  - Grant execute permission: `chmod +x macos/run_gui.command macos/run_cli.sh`
-- Update `yt-dlp` if you see HTTP or extraction issues:
-  ```bash
-  pip3 install --upgrade yt-dlp
-  ```
-## 🧰 Preinstalacja (macOS)
-Jeśli system jest świeży i Homebrew nie jest zainstalowany, zainstaluj go najpierw:
+### Preinstallation (macOS)
+If Homebrew is not installed yet:
 ```bash
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 ```
-Następnie upewnij się, że `python3` i `pip3` działają. Jeśli nie:
+Then ensure `python3` and `pip3` are available. If not:
 ```bash
 brew install python
 ```
 
-// ... existing code ...
+> **Apple Silicon note:** On M1/M2/M3 Macs, Homebrew installs to `/opt/homebrew`. If `brew` or `python3` is not found after installation, add this to your `~/.zshrc`:
+> ```bash
+> export PATH="/opt/homebrew/bin:$PATH"
+> ```

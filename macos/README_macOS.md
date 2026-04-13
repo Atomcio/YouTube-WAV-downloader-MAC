@@ -8,7 +8,7 @@ This folder provides macOS-specific usage notes, launch scripts, and optional pa
 - Uses `yt-dlp` for retrieval and `ffmpeg` for conversion
 
 ## Requirements
-- Install Python 3.11+ (via python.org or `brew install python@3.11`)
+- Install Python 3.11+ (via python.org or `brew install python`)
 - Install FFmpeg:
   ```bash
   brew install ffmpeg
@@ -28,6 +28,11 @@ Then ensure `python3` and `pip3` are available. If not:
 brew install python
 ```
 
+> **Apple Silicon note:** On M1/M2/M3 Macs, Homebrew installs to `/opt/homebrew`. If `brew` or `python3` is not found after installation, add this to your `~/.zshrc`:
+> ```bash
+> export PATH="/opt/homebrew/bin:$PATH"
+> ```
+
 ## Run GUI
 - Double-click or run:
   ```bash
@@ -42,7 +47,7 @@ brew install python
 Examples:
 ```bash
 # Single URL
-python3 ytdl_wav.py --url "https://youtu.be/..." --sr 48000 --bit_depth 16 --channels 2
+python3 ytdl_wav.py "https://youtu.be/..." --sr 48000 --bit 16 --ch 2
 
 # Batch from list
 python3 ytdl_wav.py --list urls.txt --out wav_out
